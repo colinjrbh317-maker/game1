@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>The Blackwood Incident - Prototype</title>
+<style>
+  body {
+    background-color: #111;
+    color: #eee;
+    font-family: 'Georgia', serif;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+  }
+  header, footer {
+    background-color: #000;
+    color: #f2f2f2;
+    padding: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  main {
+    flex: 1;
+    display: flex;
+  }
+  #scene {
+    flex: 2;
+    background-size: cover;
+    background-position: center;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 20px;
+  }
+  #ui {
+    flex: 1;
+    background-color: #1a1a1a;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+  }
+  .inventory {
+    display: flex;
+    gap: 10px;
+    background-color: #222;
+    padding: 5px;
+    min-height: 60px;
+    align-items: center;
+  }
+  .item {
+    width: 50px;
+    height: 50px;
+    background-color: #444;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: grab;
+  }
+  .clickable {
+    color: #e87a64;
+    cursor: pointer;
+  }
+  #description {
+    flex: 1;
+    overflow-y: auto;
+    margin-bottom: 10px;
+  }
+  #puzzle {
+    background-color: #333;
+    padding: 10px;
+    min-height: 100px;
+    display: none;
+  }
+  #puzzle.active {
+    display: block;
+  }
+  .dropzone {
+    width: 80px;
+    height: 80px;
+    border: 2px dashed #999;
+    display: inline-block;
+  }
+</style>
+</head>
+<body>
+<header>
+  <div>The Blackwood Incident</div>
+  <div>Time until police arrive: 6:00</div>
+</header>
+<main>
+  <div id="scene"></div>
+  <div id="ui">
+    <div id="description"></div>
+    <div id="actions"></div>
+    <div id="puzzle">
+      <p>Drag the torn note here to solve the cipher:</p>
+      <div class="dropzone" id="dropzone"></div>
+    </div>
+  </div>
+</main>
+<footer>
+  <div class="inventory" id="inventory"></div>
+</footer>
+<script>
+const scenes = {
+  hallway: {
+    background: 'https://i.imgur.com/YOUR_HALLWAY_IMAGE.jpg',
+    description: 'You stand in the dimly lit hallway of Blackwood Manor. The air is thick with dust.',
+    actions: [
+      { text: 'Examine table', id: 'table' },
+      { text: 'Go to Study (locked)', id: 'studyDoor' }
+    ]
+  },
+  study: {
+    background: 'https://i.imgur.com/YOUR_STUDY_IMAGE.jpg',
+    description: 'The study smells of old books and secrets. A safe is mounted on the wall.',
+    actions: [
+      { text: 'Examine safe', id: 'safe' },
+      { text: 'Return to Hallway', id: 'hallwayReturn' }
+    ]
+  }
+};
+
+let inventory = [];
+let currentScene = 'hallway';
+let hasKey = false;
+let tableExamined = 0;
+
+function renderScene() {
+  const scene = scenes[currentScene];
+  document.getElementById('scene').style.backgroundImage = `url(${scene.background})`;
+  document.getElementById('description').innerText = scene.description;
+  const actionsDiv = document.getElementById('actions');
+  actionsDiv.innerHTML = '';
+  scene.actions.forEach(act => {
+    const btn = document.createElement('div');
+    btn.innerText = act.text;
+    btn.classList.add('clickable');
+    btn.onclick = () => handleAction(act.id);
+    actionsDiv.appendChild(btn);
+  });
+}
+
+function addToInventory(name) {
+  const itemDiv = document.createElement('div');
+  itemDiv.classList.add('item');
+  itemDiv.innerText = name;
+  itemDiv.draggable = true;
+  itemDiv.id = name;
+  itemDiv.ondragstart = e => {
+    e.dataTransfer.setData('text/plain', name);
+  };
+  document.getElementById('inventory').appendChild(itemDiv);
+  inventory.push(name);
+}
+
+function handleAction(id) {
+  if (id === 'table') {
+    tableExamined++;
+    if (tableExamined === 1) {
+      alert('You see a torn note half.');
+      addToInventory('Note');
+    } else if (tableExamined === 2 && !hasKey) {
+      alert('You find a small brass key hidden underneath.');
+      addToInventory('Key');
+      hasKey = true;
+    } else {
+      alert('Nothing else here.');
+    }
+  }
+  if (id === 'studyDoor') {
+    if (hasKey) {
+      currentScene = 'study';
+      renderScene();
+    } else {
+      alert('The door is locked.');
+    }
+  }
+  if (id === 'hallwayReturn') {
+    currentScene = 'hallway';
+    renderScene();
+  }
+  if (id === 'safe') {
+    if (inventory.includes('Note')) {
+      document.getElementById('puzzle').classList.add('active');
+    } else {
+      alert('The safe has a slot for something...');
+    }
+  }
+}
+
+document.getElementById('dropzone').ondragover = e => e.preventDefault();
+document.getElementById('dropzone').ondrop = e => {
+  e.preventDefault();
+  const data = e.dataTransfer.getData('text/plain');
+  if (data === 'Note') {
+    alert('Cipher solved! Inside is a blood-stained watch.');
+    addToInventory('Watch');
+    document.getElementById('puzzle').classList.remove('active');
+  } else {
+    alert('That doesn\'t fit here.');
+  }
+};
+
+renderScene();
+</script>
+</body>
+</html>
